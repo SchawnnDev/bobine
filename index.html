@@ -85,6 +85,13 @@ button,input{font:inherit;color:inherit}
   .ecran{animation:projo .4s ease-out}
   @keyframes projo{0%{opacity:.2;filter:brightness(2.2)}55%{opacity:.6}100%{opacity:1;filter:none}}
 }
+.btn.discret{min-height:42px;padding:8px 12px;font-size:.9rem;font-weight:600;color:var(--sourdine)}
+.indice{margin:0;text-align:center;color:var(--marquise);font-weight:800;letter-spacing:.04em}
+.panneau{background:var(--fauteuil);border:1px solid var(--lisere);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.panneau p{margin:0;font-size:.9rem;color:var(--sourdine)}
+.panneau .btn{background:var(--salle);min-height:44px;padding:9px 12px;justify-content:flex-start;text-align:left}
+.liste{list-style:none;padding:0;margin:10px 0;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.liste a{color:var(--marquise)}
 details{border-top:1px solid var(--lisere);padding-top:12px;color:var(--sourdine)}
 details summary{cursor:pointer;font-weight:600;color:var(--texte)}
 details ol{padding-left:1.2em;margin:10px 0}
@@ -120,9 +127,24 @@ details ol{padding-left:1.2em;margin:10px 0}
         <li>À votre tour, piochez une carte sans la retourner et scannez son QR code. L'appli affiche la réplique ou joue l'extrait.</li>
         <li>Placez la carte dans votre frise, QR visible, là où vous pensez que le film se situe : avant, après ou entre deux films.</li>
         <li>Retournez la carte. Bien placée, elle reste dans votre frise. Sinon, elle est défaussée.</li>
-        <li>Bonus : si vous annoncez aussi le titre du film avant de retourner la carte, vous gagnez un jeton. Trois jetons s'échangent contre une carte posée d'office.</li>
+        <li>Jetons : chacun commence avec 2 jetons. Annoncez le bon titre avant de retourner la carte et vous en gagnez un (5 au maximum).</li>
+        <li>Dépenser ses jetons : 1 jeton pour demander l'indice de l'appli (la décennie du film), 1 jeton pour passer une carte et en piocher une autre, 3 jetons pour poser d'office la carte suivante dans sa frise.</li>
         <li>Le premier à 8 cartes dans sa frise gagne (6 pour une partie courte).</li>
       </ol>
+    </details>
+    <details>
+      <summary>Cartes et jetons à imprimer</summary>
+      <ul class="liste" id="liste-paquets"></ul>
+      <p class="note">Recto verso, retournement sur le bord long, taille réelle. Tous les paquets se mélangent.</p>
+    </details>
+    <details id="bloc-signalements" hidden>
+      <summary id="titre-signalements">Cartes signalées</summary>
+      <ul class="liste" id="liste-signalements"></ul>
+      <div class="duo">
+        <button class="btn discret" id="btn-copier">Copier la liste</button>
+        <button class="btn discret" id="btn-effacer">Tout effacer</button>
+      </div>
+      <p class="note" id="note-signalements">Copiez la liste et envoyez-la pour que les extraits soient corrigés.</p>
     </details>
   </main>
 
@@ -137,6 +159,29 @@ const PREFIXE="BOBINE:";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("compteur").textContent=Object.keys(CARTES).length+" cartes";
+const PAQUETS=window.PAQUETS||[];
+const nomPaquet=c=>(PAQUETS.find(p=>p.code===(c.p||""))||{}).nom||"";
+$("liste-paquets").innerHTML=PAQUETS.map(p=>`<li><a href="${esc(p.pdf)}">${esc(p.nom)}</a> · ${p.n} cartes, numéros ${esc(p.de)} à ${esc(p.a)}</li>`).join("")+`<li><a href="jetons-bobine.pdf">Jetons</a> · une feuille de 48 jetons à découper</li>`;
+
+/* ---------- Mémoire du téléphone : cartes signalées et réglages d'extrait ---------- */
+const lire=(cle,defaut)=>{try{return JSON.parse(localStorage.getItem(cle))||defaut}catch(e){return defaut}};
+const garder=(cle,v)=>{try{localStorage.setItem(cle,JSON.stringify(v))}catch(e){}};
+let signalements=lire("bobine.signalements",[]),reglages=lire("bobine.reglages",{});
+const mmss=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+// Début et fin de l'extrait : le réglage fait sur ce téléphone passe avant celui du catalogue.
+const plage=id=>{const y=CARTES[id].yt||{},r=reglages[id];return r&&r.v===y.id?{s:r.s,e:r.e}:{s:y.s||0,e:y.e||0}};
+const ligneSignalement=x=>`${x.id} · ${CARTES[x.id]?CARTES[x.id].t:""} · ${x.motif}${x.t!=null?" à "+mmss(x.t):""}`;
+function afficherSignalements(){
+  $("bloc-signalements").hidden=!signalements.length;
+  $("titre-signalements").textContent=`Cartes signalées (${signalements.length})`;
+  $("liste-signalements").innerHTML=signalements.map(x=>`<li>${esc(ligneSignalement(x))}</li>`).join("");
+}
+function signaler(id,motif,t){
+  signalements=signalements.filter(x=>!(x.id===id&&x.motif===motif));
+  signalements.push({id,motif,...(t!=null?{t:Math.round(t)}:{}),v:(CARTES[id].yt||{}).id||""});
+  garder("bobine.signalements",signalements);afficherSignalements();
+}
+afficherSignalements();
 
 /* ---------- YouTube : API du lecteur intégré ---------- */
 let ytEtat="attente";                      // attente | pret | absent
@@ -210,8 +255,19 @@ function recevoir(texte){
 }
 
 /* ---------- Carte ---------- */
-let lecteur=null;
-function fermerLecteur(){try{lecteur?.destroy()}catch(e){}lecteur=null}
+let lecteur=null,coupe=false,veille=0;
+function fermerLecteur(){clearInterval(veille);try{lecteur?.destroy()}catch(e){}lecteur=null}
+// Arrête l'extrait à la fin prévue, une seule fois : toucher le rond ensuite laisse voir la suite de la scène.
+function surveiller(id){
+  clearInterval(veille);
+  veille=setInterval(()=>{
+    const fin=plage(id).e;
+    try{
+      if(!lecteur||lecteur.getPlayerState()!==1){clearInterval(veille);return}
+      if(fin&&!coupe&&lecteur.getCurrentTime()>=fin){coupe=true;lecteur.pauseVideo()}
+    }catch(e){clearInterval(veille)}
+  },250);
+}
 function blocTexte(c,avis){
   return `<div class="texte"><p class="soustitre">« ${esc(c.q)} »</p></div>`+(avis?`<p class="note" style="text-align:center">${avis}</p>`:"");
 }
@@ -225,27 +281,38 @@ async function montrer(id){
   const c=CARTES[id],video=!!c.yt;
   $("carte").innerHTML=`
     <section class="ecran">
-      <div class="clap"><span>Carte ${id}</span><span>${video?"Extrait":"Réplique"}</span></div>
+      <div class="clap"><span>Carte ${id}${nomPaquet(c)?" · "+esc(nomPaquet(c)):""}</span><span>${video?"Extrait":"Réplique"}</span></div>
       <div id="zone">${video?`<div class="scene"><div id="lecteur"></div><div class="rideau" id="rideau"><span class="cible" aria-hidden="true">▶</span><div class="barres" aria-hidden="true">${"<i></i>".repeat(7)}</div><b id="rideau-texte">Chargement de l'extrait…</b></div><div class="bandeau" id="bandeau" hidden>Titre masqué</div></div>`:blocTexte(c)}</div>
+      <p class="indice" id="indice" hidden>Indice : années ${Math.floor(c.y/10)*10}</p>
       <div class="reponse" id="reponse" hidden><div class="annee">${c.y}</div><div class="titre">${esc(c.t)}</div>${video?`<p class="rappel">« ${esc(c.q)} »</p>`:""}</div>
     </section>
     ${video?`<div class="duo" id="outils-video"><button class="btn" data-action="image">Voir l'image</button><button class="btn" data-action="rejouer">Rejouer</button><button class="btn" data-action="texte">Lire la réplique</button></div>`:""}
     <button class="btn" data-action="reveler">Révéler la réponse</button>
-    <button class="btn primaire" data-action="suivante">Carte suivante</button>`;
+    <button class="btn primaire" data-action="suivante">Carte suivante</button>
+    <div class="duo"><button class="btn discret" data-action="indice">Indice (1 jeton)</button><button class="btn discret" data-action="signaler">Signaler la carte</button></div>
+    <div class="panneau" id="panneau-signaler" hidden>
+      <p id="avis-signaler">Qu'est-ce qui ne va pas ? C'est noté sur ce téléphone, dans « Cartes signalées » à l'accueil.</p>
+      ${video?`<button class="btn" data-motif="réplique" data-instant="1">La réplique est dite maintenant (cale l'extrait ici)</button>
+      <button class="btn" data-motif="mauvaise scène">Ce n'est pas la bonne scène</button>
+      <button class="btn" data-motif="trop long">L'extrait est trop long</button>
+      <button class="btn" data-motif="pas en français">Ce n'est pas en français</button>
+      <button class="btn" data-motif="ne se lance pas">La vidéo ne se lance pas</button>`:""}
+      <button class="btn" data-motif="erreur sur la carte">Erreur sur la carte (réplique, titre ou année)</button>
+    </div>`;
   $("carte").dataset.id=id;
   $("accueil").hidden=true;$("carte").hidden=false;scrollTo(0,0);
   if(!video)return;
   if(!await ytPret()){if($("carte").dataset.id===id)passerAuTexte(id,"Le lecteur vidéo n'est pas disponible ici. Voici la réplique.");return}
   if($("carte").dataset.id!==id||!$("lecteur"))return;
-  const vars={playsinline:1,rel:0,fs:0,iv_load_policy:3,hl:"fr",start:c.yt.s||0};
-  if(c.yt.e)vars.end=c.yt.e;
+  const vars={playsinline:1,rel:0,fs:0,iv_load_policy:3,hl:"fr",start:plage(id).s};
+  coupe=false;
   lecteur=new YT.Player("lecteur",{width:"100%",height:"100%",videoId:c.yt.id,playerVars:vars,events:{
     onReady(){const t=$("rideau-texte");if(t)t.textContent="Touchez le rond pour lancer l'extrait"},
     onError(){passerAuTexte(id,"Cet extrait n'est plus disponible. Voici la réplique.")},
     onStateChange(e){
       const r=$("rideau"),t=$("rideau-texte");if(!r)return;
-      if(e.data===1){r.classList.add("joue");t.textContent="Écoutez bien…"}
-      else if(e.data===2){r.classList.remove("joue");t.textContent="En pause. Touchez le rond pour reprendre"}
+      if(e.data===1){r.classList.add("joue");t.textContent="Écoutez bien…";surveiller(id)}
+      else if(e.data===2){r.classList.remove("joue");t.textContent=coupe?"Extrait terminé. Touchez le rond pour voir la suite":"En pause. Touchez le rond pour reprendre"}
       else if(e.data===0){r.classList.remove("joue");r.hidden=false;$("bandeau").hidden=true;t.textContent="Extrait terminé";const b=document.querySelector('[data-action="image"]');if(b)b.textContent="Voir l'image"}
     }
   }});
@@ -270,13 +337,40 @@ document.addEventListener("click",e=>{
     const r=$("rideau"),leve=!r.hidden;r.hidden=leve;$("bandeau").hidden=!leve||!$("reponse").hidden;
     b.textContent=leve?"Cacher l'image":"Voir l'image";
   }else if(a==="rejouer"){
-    try{lecteur.seekTo(CARTES[id].yt.s||0,true);lecteur.playVideo()}catch(err){}
+    coupe=false;try{lecteur.seekTo(plage(id).s,true);lecteur.playVideo()}catch(err){}
   }else if(a==="texte"){
     passerAuTexte(id);
+  }else if(a==="indice"){
+    $("indice").hidden=false;b.disabled=true;b.textContent="Indice donné";
+  }else if(a==="signaler"){
+    $("panneau-signaler").hidden=!$("panneau-signaler").hidden;
+    if(!$("panneau-signaler").hidden)$("panneau-signaler").scrollIntoView({block:"nearest"});
   }else if(a==="suivante"){
     fermerLecteur();$("carte").hidden=true;$("carte").innerHTML="";$("accueil").hidden=false;dire("");
     if(flux)viser();else scanner();
   }
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-motif]");if(!b)return;
+  const id=$("carte").dataset.id,motif=b.dataset.motif;let t=null,avis="C'est noté pour la carte "+id+".";
+  if(b.dataset.instant){
+    let etat=-1;try{t=lecteur.getCurrentTime();etat=lecteur.getPlayerState()}catch(err){}
+    if(t==null||(etat!==1&&etat!==2)){$("avis-signaler").textContent="Lancez d'abord l'extrait, puis touchez ce bouton au moment où la réplique est dite.";return}
+    // Sur ce téléphone, l'extrait démarrera désormais 10 s avant cet instant et s'arrêtera 8 s après.
+    reglages[id]={v:CARTES[id].yt.id,s:Math.max(0,Math.round(t-10)),e:Math.round(t+8)};garder("bobine.reglages",reglages);coupe=false;
+    avis="C'est noté : la réplique est à "+mmss(t)+". Sur ce téléphone, l'extrait est maintenant calé dessus.";
+  }
+  signaler(id,motif,t);
+  $("avis-signaler").textContent=avis;
+});
+$("btn-copier").addEventListener("click",async()=>{
+  const texte="Bobine, cartes signalées :\n"+signalements.map(ligneSignalement).join("\n");
+  try{await navigator.clipboard.writeText(texte);$("note-signalements").textContent="Liste copiée. Collez-la dans un message."}
+  catch(e){$("note-signalements").textContent=texte}
+});
+$("btn-effacer").addEventListener("click",()=>{
+  if(!confirm("Effacer la liste des cartes signalées ?"))return;
+  signalements=[];garder("bobine.signalements",signalements);afficherSignalements();
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&!$("accueil").hidden)arreter()});
 </script>
