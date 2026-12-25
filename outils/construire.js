@@ -274,6 +274,19 @@ td:first-child{font-weight:800;white-space:nowrap;padding-right:3mm}
   }
   await pdf(htmlJetons, "jetons-bobine.pdf");
   await pdf(htmlRegles, "regles-bobine.pdf");
+  // Tout ce qui s'ajoute au jeu de base en un seul PDF recto verso : les paquets, les jetons (dos blanc), puis les règles.
+  const vide = path.join(racine, "outils", "vide.pdf");
+  fs.writeFileSync(brouillon, "<!DOCTYPE html><html><head><style>@page{size:A4;margin:0}</style></head><body></body></html>");
+  await page.goto("file://" + brouillon);
+  await page.pdf({ path: vide, format: "A4" });
+  try {
+    require("child_process").execFileSync("pdfunite", [
+      ...PAQUETS.filter(p => p.code).map(p => path.join(racine, p.fichier + "-recto-verso.pdf")),
+      path.join(racine, "jetons-bobine.pdf"), vide, path.join(racine, "regles-bobine.pdf"),
+      path.join(racine, "nouveautes-a-imprimer.pdf"),
+    ]);
+  } catch (e) { console.log("nouveautes-a-imprimer.pdf non construit (pdfunite absent) : " + e.message.split("\n")[0]); }
+  fs.unlinkSync(vide);
   fs.unlinkSync(brouillon);
   await nav.close();
 })();
