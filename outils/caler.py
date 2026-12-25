@@ -8,9 +8,9 @@ Usage : python3 outils/caler.py                       (rapport seul)
 pour les extraits de plus de 50 s dont le score atteint le seuil, puis il faut relancer npm run cartes."""
 import json, re, sys, unicodedata, pathlib, difflib
 racine = pathlib.Path(__file__).resolve().parent.parent
-chemin = racine / "cartes.json"
-cartes = json.loads(chemin.read_text(encoding="utf-8"))
 args = sys.argv[1:]
+chemin = pathlib.Path(args[args.index("--fichier") + 1]) if "--fichier" in args else racine / "cartes.json"
+cartes = json.loads(chemin.read_text(encoding="utf-8"))
 def option(nom, defaut=None):
     return args[args.index(nom) + 1] if nom in args else defaut
 seuil = float(option("--appliquer", "9"))
