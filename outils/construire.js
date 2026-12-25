@@ -146,6 +146,115 @@ html,body{margin:0;background:#fff;color:#000;font-family:"Bricolage Grotesque",
 <div class="pied">2 jetons par joueur au départ, 5 au maximum. On en gagne 1 en annonçant le bon titre. 1 jeton : l'indice de l'appli (la décennie) ou passer une carte. 3 jetons : poser d'office la carte suivante.</div>
 </section></body></html>`;
 
+// 5. Règles du jeu : une page A4
+const ADRESSE = "https://schawnndev.github.io/bobine/";
+function svgAdresse(texte) {
+  const q = qrcode(0, "M");
+  q.addData(texte);
+  q.make();
+  const n = q.getModuleCount(), m = 2;
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
+}
+const htmlRegles = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bobine, règles du jeu</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Limelight&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#000;font-family:"Bricolage Grotesque",Arial,sans-serif;font-size:9.3pt;line-height:1.33}
+.page{width:210mm;height:297mm;padding:11mm 15mm 0;position:relative;overflow:hidden}
+.tete{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:.6mm solid #000;padding-bottom:3mm}
+h1{font-family:"Limelight",serif;font-weight:400;font-size:40pt;line-height:.9;margin:0}
+.tete p{margin:0;text-align:right;font-size:9pt;font-weight:600;letter-spacing:.04em}
+.chapo{font-size:11pt;margin:3.6mm 0 2.4mm;text-wrap:pretty}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 9mm}
+h2{font-size:8.5pt;letter-spacing:.16em;text-transform:uppercase;font-weight:800;margin:3.6mm 0 1.5mm;padding-bottom:.9mm;border-bottom:.25mm solid #000}
+p{margin:0 0 1.6mm}
+ol,ul{margin:0;padding-left:5mm}
+li{margin-bottom:1mm}
+ol li::marker{font-weight:800}
+b{font-weight:800}
+.frise{display:flex;align-items:center;gap:1.6mm;margin:2.5mm 0 1mm}
+.frise span{border:.3mm solid #000;border-radius:1.2mm;width:15mm;height:11mm;display:flex;align-items:center;justify-content:center;font-family:"Limelight",serif;font-size:11.5pt}
+.frise .q{border-style:dashed;font-family:inherit;font-weight:800;font-size:13pt}
+.frise i{font-style:normal;font-size:8pt;color:#333}
+.legende{font-size:8.4pt;color:#333;margin:0 0 1mm}
+table{border-collapse:collapse;width:100%;font-size:9pt;margin-top:.6mm}
+td{padding:1.1mm 0;border-bottom:.2mm solid #999;vertical-align:top}
+td:first-child{font-weight:800;white-space:nowrap;padding-right:3mm}
+.appli{display:flex;gap:4mm;align-items:center;border:.3mm solid #000;border-radius:2mm;padding:3mm;margin-top:1mm}
+.appli .qr{width:23mm;height:23mm;flex:none}
+.appli p{margin:0;font-size:8.8pt}
+.appli .adresse{font-weight:800;font-size:9.4pt;word-break:break-all}
+.pied{position:absolute;left:15mm;right:15mm;bottom:7mm;font-size:7.5pt;color:#444;display:flex;justify-content:space-between;border-top:.2mm solid #999;padding-top:1.6mm}
+</style></head><body><section class="page">
+<div class="tete"><h1>Bobine</h1><p>LE JEU DES RÉPLIQUES DE FILMS<br>2 à 8 joueurs ou équipes · environ 30 minutes</p></div>
+<p class="chapo">Une réplique, une scène : de quel film s'agit-il, et surtout de quand date-t-il ? Chacun construit sa frise de films, du plus ancien au plus récent. Le premier à aligner <b>8 cartes</b> gagne.</p>
+<div class="cols">
+<div>
+<h2>Matériel</h2>
+<ul>
+<li>Les cartes : un QR code d'un côté, l'année, le titre et la réplique de l'autre.</li>
+<li>Les jetons.</li>
+<li>Un téléphone avec l'appli, qui passe de main en main.</li>
+</ul>
+<div class="appli">${svgAdresse(ADRESSE)}<div><p>L'appli s'ouvre dans le navigateur du téléphone, sans rien installer :</p><p class="adresse">${ADRESSE.replace("https://", "")}</p><p>Autorisez la caméra, et montez le son.</p></div></div>
+<h2>Mise en place</h2>
+<ol>
+<li>Mélangez les cartes et formez une pioche, <b>QR codes visibles</b>. On ne regarde jamais le dos d'une carte de la pioche.</li>
+<li>Chaque joueur prend une carte et la pose devant lui, <b>année visible</b> : c'est le début de sa frise.</li>
+<li>Chaque joueur reçoit <b>2 jetons</b>.</li>
+<li>Le dernier à être allé au cinéma commence.</li>
+</ol>
+<h2>À votre tour</h2>
+<ol>
+<li><b>Piochez</b> une carte sans la retourner et <b>scannez</b> son QR code. L'appli affiche la réplique ou joue l'extrait derrière un rideau.</li>
+<li><b>Placez</b> la carte dans votre frise, QR code visible, là où vous pensez que le film se situe : avant, après ou entre deux cartes.</li>
+<li>Si vous le voulez, <b>annoncez le titre</b> du film.</li>
+<li><b>Retournez</b> la carte.<br>Bien placée : elle reste dans votre frise, année visible.<br>Mal placée : elle part à la défausse.</li>
+<li>Bon titre annoncé : vous gagnez <b>1 jeton</b>, que la carte soit bien placée ou non.</li>
+</ol>
+<div class="frise"><span>1966</span><i>◀</i><span class="q">?</span><i>▶</i><span>1985</span><span>2001</span></div>
+<p class="legende">Ici, la carte est bien placée si le film date de 1966 à 1985. Deux films de la même année se placent dans l'ordre que l'on veut.</p>
+</div>
+<div>
+<h2>Les jetons</h2>
+<p>On en gagne 1 à chaque bon titre annoncé. On n'en garde jamais plus de 5.</p>
+<table>
+<tr><td>1 jeton</td><td><b>Indice.</b> Touchez « Indice » dans l'appli : elle donne la décennie du film.</td></tr>
+<tr><td>1 jeton</td><td><b>Passer.</b> Défaussez la carte sans la retourner et piochez-en une autre.</td></tr>
+<tr><td>3 jetons</td><td><b>Carte d'office.</b> Piochez une carte, retournez-la et placez-la au bon endroit dans votre frise, sans rien deviner. Cela remplace votre tour.</td></tr>
+</table>
+<h2>Fin de la partie</h2>
+<p>Le premier joueur dont la frise compte <b>8 cartes</b> gagne. Les autres terminent le tour de table : en cas d'égalité, celui qui a le plus de jetons l'emporte.</p>
+<h2>Dans l'appli</h2>
+<ul>
+<li><b>Voir l'image</b> lève le rideau : à réserver aux cas difficiles, l'image aide beaucoup.</li>
+<li><b>Rejouer</b> relance l'extrait, <b>Lire la réplique</b> l'affiche en texte.</li>
+<li><b>Révéler la réponse</b> montre le film et l'année, comme le dos de la carte.</li>
+<li><b>Signaler la carte</b> note un extrait qui ne convient pas.</li>
+<li>Sans caméra, tapez le numéro imprimé sous le QR code.</li>
+</ul>
+<h2>Variantes</h2>
+<ul>
+<li><b>Partie courte :</b> on joue en 6 cartes.</li>
+<li><b>En équipes :</b> une frise par équipe, on se concerte à voix haute.</li>
+<li><b>Avec de jeunes enfants :</b> ils commencent avec 4 jetons et l'indice est gratuit pour eux.</li>
+<li><b>Cinéphiles :</b> pour garder la carte, il faut aussi donner le titre.</li>
+<li><b>Paquets thématiques :</b> comédies françaises, animation, films récents. Jouez-les seuls ou mélangés au jeu de base.</li>
+</ul>
+<h2>Cas particuliers</h2>
+<ul>
+<li>Pioche vide : mélangez la défausse pour en refaire une.</li>
+<li>L'extrait ne se lance pas : touchez « Lire la réplique ».</li>
+<li>Pour le titre, on accepte le nom courant du film, sans chipoter sur les sous-titres.</li>
+</ul>
+</div>
+</div>
+<div class="pied"><span>Bobine · règles du jeu</span><span>Les extraits sont lus sur YouTube : il faut une connexion à Internet.</span></div>
+</section></body></html>`;
+
 (async () => {
   const { chromium } = require("playwright");
   const nav = await chromium.launch();
@@ -164,6 +273,7 @@ html,body{margin:0;background:#fff;color:#000;font-family:"Bricolage Grotesque",
     console.log(`${p.nom} : ${p.cartes.length} cartes (${p.cartes[0].id} à ${p.cartes[p.cartes.length - 1].id}), ${Math.ceil(p.cartes.length / PAR_PAGE)} planches à plier, ${Math.ceil(p.cartes.length / PAR_FEUILLE)} feuilles recto verso, ${p.cartes.filter(c => c.yt).length} extraits vidéo`);
   }
   await pdf(htmlJetons, "jetons-bobine.pdf");
+  await pdf(htmlRegles, "regles-bobine.pdf");
   fs.unlinkSync(brouillon);
   await nav.close();
 })();

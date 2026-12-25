@@ -161,7 +161,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 $("compteur").textContent=Object.keys(CARTES).length+" cartes";
 const PAQUETS=window.PAQUETS||[];
 const nomPaquet=c=>c.p?(PAQUETS.find(p=>p.code===c.p)||{}).nom||"":"";
-$("liste-paquets").innerHTML=PAQUETS.map(p=>`<li><a href="${esc(p.pdf)}">${esc(p.nom)}</a> · ${p.n} cartes, numéros ${esc(p.de)} à ${esc(p.a)}</li>`).join("")+`<li><a href="jetons-bobine.pdf">Jetons</a> · une feuille de 48 jetons à découper</li>`;
+$("liste-paquets").innerHTML=PAQUETS.map(p=>`<li><a href="${esc(p.pdf)}">${esc(p.nom)}</a> · ${p.n} cartes, numéros ${esc(p.de)} à ${esc(p.a)}</li>`).join("")+`<li><a href="jetons-bobine.pdf">Jetons</a> · une feuille de 48 jetons à découper</li><li><a href="regles-bobine.pdf">Règles du jeu</a> · une page à imprimer</li>`;
 
 /* ---------- Mémoire du téléphone : cartes signalées et réglages d'extrait ---------- */
 const lire=(cle,defaut)=>{try{return JSON.parse(localStorage.getItem(cle))||defaut}catch(e){return defaut}};

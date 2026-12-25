@@ -10,6 +10,7 @@ Jeu de cartes à QR codes sur les répliques de films. On scanne une carte avec 
 - `paquet-comedies-recto-verso.pdf`, `paquet-animation-recto-verso.pdf`, `paquet-recents-recto-verso.pdf` : trois paquets thématiques de 24 cartes (73 à 144), une feuille chacun. Ils se mélangent au jeu de base.
 - Les mêmes fichiers sans `-recto-verso` : variante à plier et coller (12 cartes par page), pour une imprimante sans recto verso.
 - `jetons-bobine.pdf` : une feuille de 48 jetons à découper.
+- `regles-bobine.pdf` : les règles du jeu sur une page.
 
 ## Commandes
 
