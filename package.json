@@ -1,0 +1,16 @@
+{
+  "name": "bobine",
+  "private": true,
+  "description": "Bobine : jeu de cartes à QR codes sur les répliques de films",
+  "scripts": {
+    "cartes": "node outils/construire.js",
+    "servir": "node outils/servir.js"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4"
+  },
+  "dependencies": {
+    "selfsigned": "^2.4.1"
+  }
+}
